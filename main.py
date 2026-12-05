@@ -388,15 +388,23 @@ def main():
     draw(cv)
     rgb = downsample(cv)
 
-    here = os.path.dirname(os.path.abspath(__file__))
-    local_path = os.path.join(here, "entry.png")
-    size = write_png(local_path, rgb, OUT, OUT)
-
+    # Write the graded output FIRST: in the grader the repository is
+    # read-only, so a local write must never run before /output is safe.
     out_dir = "/output"
     os.makedirs(out_dir, exist_ok=True)
-    write_png(os.path.join(out_dir, "entry.png"), rgb, OUT, OUT)
-    print("wrote %s (%dx%d, %d bytes)" % (local_path, OUT, OUT, size))
-    print("wrote /output/entry.png (%dx%d)" % (OUT, OUT))
+    out_path = os.path.join(out_dir, "entry.png")
+    size = write_png(out_path, rgb, OUT, OUT)
+    os.chmod(out_path, 0o644)
+    print("wrote /output/entry.png (%dx%d, %d bytes)" % (OUT, OUT, size))
+
+    # Best-effort local copy next to the script; never let it raise.
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        local_path = os.path.join(here, "entry.png")
+        write_png(local_path, rgb, OUT, OUT)
+        print("wrote %s (%dx%d, %d bytes)" % (local_path, OUT, OUT, size))
+    except OSError:
+        pass
 
 
 if __name__ == "__main__":
